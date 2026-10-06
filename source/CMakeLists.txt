@@ -12,10 +12,19 @@ find_package(Qt6 REQUIRED COMPONENTS Core Widgets Gui Multimedia MultimediaWidge
 # set(qt_lib "C:/msys64/ucrt64/lib/libQt6Core.dll.a;C:/msys64/ucrt64/lib/libQt6Widgets.dll.a;C:/msys64/ucrt64/lib/libQt6Gui.dll.a") # -l
 
 set(boost_include_path D:/Libs++/BOOST)
-include_directories(${boost_include_path}) # -I D:/Libs++/BOOST
-set(boost_lib_path "D:/Libs++/BOOST/stage/lib") # -L 
+set(scl_include_path D:/Libs++/SCREEN_CAPTURE_LITE/include)
+include_directories(${boost_include_path} ${scl_include_path}) # -I
+set(boost_lib_path "D:/Libs++/BOOST/stage/lib") # -L
+set(scl_lib_path "D:/Libs++/SCREEN_CAPTURE_LITE/build") 
 set(boost_lib wsock32 ws2_32 ${boost_lib_path}/libboost_timer-vc143-mt-gd-x32-1_91.lib ${boost_lib_path}/libboost_timer-vc143-mt-gd-x64-1_91.lib ${boost_lib_path}/libboost_timer-vc143-mt-x32-1_91.lib ${boost_lib_path}/libboost_timer-vc143-mt-x64-1_91.lib)
+set(scl_lib screen_capture_lite_shared)
 
+set(ffmpeg_lib 
+    libavcodec
+    libavformat 
+    libavutil
+    libswscale
+)
 set(source_network
     Network/Network.hpp
     Network/Protocol/Protocol.cpp
@@ -34,15 +43,22 @@ set(source_interface
     Interface/WindowApi.cpp
 )
 
+set(source_capture 
+    ScreenCapture/Buffer.cpp
+    ScreenCapture/Encoder.cpp 
+    ScreenCapture/ScreenCaptureApi.cpp
+)
+
 
 set(source main.cpp
             Application/FuckProctoring.cpp
             ${source_network}
             ${source_interface}
+            ${source_capture}
            )
 add_executable(main ${source})
 
-qt_wrap_cpp(main ${network_source} ${window_source})
+# qt_wrap_cpp(main ${network_source} ${window_source})
 
 target_link_libraries(main PRIVATE
     Qt6::Core
@@ -56,8 +72,11 @@ target_link_libraries(main PRIVATE
 target_link_directories( # -L
     main 
     PRIVATE ${boost_lib_path}
+    PRIVATE ${scl_lib_path}
 )
 target_link_libraries( # -l
     main 
     PRIVATE ${boost_lib}
+    PRIVATE ${scl_lib}
+    PRIVATE ${ffmpeg_lib}
 )

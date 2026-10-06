@@ -19,6 +19,8 @@ void FuckProctoringApp::connect()
     QObject::connect(&network, &NetworkApi::show_chat, this, &FuckProctoringApp::show_chat);                   //+
     QObject::connect(&network, &NetworkApi::show_menu, this, &FuckProctoringApp::show_menu);                   //+
     QObject::connect(&network, &NetworkApi::get_message, this, &FuckProctoringApp::get_message);
+    QObject::connect(&network, &NetworkApi::start_stream, this, &FuckProctoringApp::start_stream);
+    QObject::connect(&network, &NetworkApi::send_frame_chunk, this, &FuckProctoringApp::send_frame_chunk);
 }
 
 // public slots
@@ -86,7 +88,7 @@ void FuckProctoringApp::on_accept() // Серверная сторона при�
 {
     FuckProctoringServer &server = network.get_Server();
     bool ans = window.make_dialog("Connection from...", &window.get_MenuWindow().get_menu_Widget());
-    server.on_user_response(ans);
+    server.on_server_response(ans);
     if (ans)
     {
         ServerChatWindow &server_chat_window = window.get_ServerChatWindow();
@@ -114,7 +116,14 @@ void FuckProctoringApp::on_shutdown() // другая сторона иници�
 
 void FuckProctoringApp::send_stream() // была нажата кнопка отправить видео
 {
-    std::cout << "Server want to send stream\n";
+    FuckProctoringServer &server = network.get_Server();
+    Mark1 result;
+    result.data = nullptr;
+    result.type = DataType::STREAM_START;
+    result.length = 0;
+    std::unique_ptr<char[]> prepare_message;
+    prepare_message.reset(result.serialize());
+    server.write(std::move(prepare_message), result.fullsize());
 }
 
 void FuckProctoringApp::show_chat(Network::Source src)
@@ -155,6 +164,21 @@ void FuckProctoringApp::get_message(Network::Source src, const QString &message)
         break;
     }
     sender->get_chat_PlainText().appendPlainText("Anonym: " + message);
+}
+
+void FuckProctoringApp::start_stream()
+{
+    FuckProctoringClient &client = network.get_Client();
+    bool ans = window.make_dialog("Server wanst to share the screen", &window.get_ClientChatWindow().get_chat_Widget());
+    client.on_client_responce(ans);
+}
+
+void FuckProctoringApp::send_frame_chunk()
+{
+    Encoder &enc = capture.get_encoder();
+    Buffer &buff = capture.get_buffer();
+    enc.start_encoding(&buff);
+    capture.start_capturing();
 }
 
 // void FuckProctoringApp::client_get_video(const QByteArray &_video)

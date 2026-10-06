@@ -10,7 +10,11 @@ enum DataType : uint8_t // что передали какой тип данны�
     NONE,
     ACCEPT,
     TEXT,
-    VIDEO
+
+    STREAM_START,  // клиент принимает сигнал stream_start
+    STREAM_ACCEPT, // сервер принимает сигнал stream_accept
+
+    FRAME_CHUNK, // CHUNK пока равен 128
 };
 
 struct Mark1

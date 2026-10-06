@@ -33,6 +33,11 @@ void Network::NetworkApi::connect()
 
     QObject::connect(&client, &FuckProctoringClient::get_message, this, [this](const QString &message)
                      { emit get_message(Network::Source::Client, message); });
+
+    QObject::connect(&client, &FuckProctoringClient::start_stream, this, [this]()
+                     { emit start_stream(); });
+    QObject::connect(&server, &FuckProctoringServer::send_frame_chunk, this, [this]()
+                     { emit send_frame_chunk(); });
 }
 Network::FuckProctoringServer &Network::NetworkApi::get_Server() { return server; }
 Network::FuckProctoringClient &Network::NetworkApi::get_Client() { return client; }

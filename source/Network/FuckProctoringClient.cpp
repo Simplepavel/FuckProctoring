@@ -43,15 +43,11 @@ void Network::FuckProctoringClient::read_data_callback(size_t bytes, const boost
             emit get_message(message);
             result.own = true;
         }
-
-        else if (result.type == DataType::VIDEO)
+        else if (result.type == DataType::STREAM_START)
         {
-
-            QByteArray video(result.data, result.length);
-            emit get_video(video);
+            emit start_stream();
             result.own = true;
         }
-
         read();
         return;
     }
@@ -74,5 +70,17 @@ void Network::FuckProctoringClient::connect(const QString &raw_ip, unsigned shor
             connection_socket.async_connect(server_ep, [this](const boost::system::error_code &ec)
                                             { this->connect_callback(ec); });
         }
+    }
+}
+void Network::FuckProctoringClient::on_client_responce(bool ans)
+{
+    if (ans)
+    {
+        Mark1 data;
+        data.type = DataType::STREAM_ACCEPT;
+        size_t data_length = data.fullsize();
+        std::unique_ptr<char[]> to_send;
+        to_send.reset(data.serialize());
+        write(std::move(to_send), data_length); // говорим клиенту, что готовы отправлять данные
     }
 }

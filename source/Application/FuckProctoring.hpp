@@ -11,10 +11,12 @@
 #include <chrono>
 #include "../Interface/Window.hpp"
 #include "../Network/Network.hpp"
+#include "../ScreenCapture/ScreenCapture.hpp"
 #include <QBuffer>
 
 using namespace Window;
 using namespace Network;
+using namespace ScreenCapture;
 
 class FuckProctoringApp : public QObject
 {
@@ -26,6 +28,7 @@ class FuckProctoringApp : public QObject
 
     WindowApi window;
     NetworkApi network;
+    ScreenCaptureApi capture;
 
     void connect();
 
@@ -40,6 +43,8 @@ public slots:
     void show_chat(Network::Source);
     void on_shutdown();
     void get_message(Network::Source, const QString &);
+    void start_stream();
+    void send_frame_chunk();
 
 public:
     FuckProctoringApp(int argc, char *argv[], unsigned short port);

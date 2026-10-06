@@ -39,7 +39,7 @@ Window::ClientChatWindow &Window::WindowApi::get_ClientChatWindow() { return cli
 bool Window::WindowApi::make_dialog(const QString &txt, QWidget *parent)
 {
     QDialog *dialog_window = new QDialog(parent);
-    dialog_window->setWindowTitle("Incomming connection");
+    dialog_window->setWindowTitle(txt);
     dialog_window->setModal(true);
 
     QLabel *lbl = new QLabel(txt, dialog_window);

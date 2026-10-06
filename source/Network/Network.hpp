@@ -86,11 +86,13 @@ namespace Network
         void accept_callback(const boost::system::error_code &ec);
     signals:
         void on_accept(); // non_blocking invoke
+        void send_frame_chunk();
+
     public:
         FuckProctoringServer(boost::asio::io_context &_ioc, unsigned short port = 12345);
         void accept();
         void server_cancel();
-        void on_user_response(bool ans);
+        void on_server_response(bool ans);
     };
 
     class FuckProctoringClient : public NetworkEntity
@@ -101,10 +103,12 @@ namespace Network
         void read_data_callback(size_t bytes, const boost::system::error_code &ec, std::shared_ptr<ReadSession> session);
     signals:
         void on_success_connect();
-        void get_video(const QByteArray &); // получили видео от собеседника
+        void start_stream(); // получили приглашение от собесебника получать видео-поток
+
     public:
         FuckProctoringClient(boost::asio::io_context &_ioc);
         void connect(const QString &raw_ip, unsigned short port);
+        void on_client_responce(bool);
     };
 
     // Основной класс. Через него происходят все взаимодейстия
@@ -124,6 +128,8 @@ namespace Network
         void show_chat(Source);
         void show_menu();
         void get_message(Source, const QString &message);
+        void start_stream();
+        void send_frame_chunk();
 
     public:
         NetworkApi(unsigned int port = 5000);

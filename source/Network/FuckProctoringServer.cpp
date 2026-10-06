@@ -30,6 +30,11 @@ void Network::FuckProctoringServer::read_data_callback(size_t bytes, const boost
             emit get_message(result.data);
             result.own = true;
         }
+        else if (result.type == DataType::STREAM_ACCEPT)
+        {
+            emit send_frame_chunk();
+            result.own = true;
+        }
         read();
         return;
     }
@@ -63,7 +68,7 @@ void Network::FuckProctoringServer::server_cancel()
 {
     server_socket.cancel();
 }
-void Network::FuckProctoringServer::on_user_response(bool ans)
+void Network::FuckProctoringServer::on_server_response(bool ans)
 {
     if (!ans)
     {
