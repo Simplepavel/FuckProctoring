@@ -1,42 +1,48 @@
 #include "ScreenCapture.hpp"
 
-ScreenCapture::Buffer::Buffer() : size(0), data(nullptr), end(false)
+ScreenCapture::Buffer::Buffer() : size(0), capacity(1024), count(0)
 {
+    data = std::make_unique<unsigned char[]>(capacity);
 }
 
-ScreenCapture::Buffer::Buffer(unsigned int _size) : size(0), data(std::make_unique<unsigned char[]>(_size)), end(false)
+ScreenCapture::Buffer::Buffer(unsigned int _size) : size(0), capacity(_size), count(0)
 {
+    data = std::make_unique<unsigned char[]>(capacity);
 }
 
-void ScreenCapture::Buffer::write(unsigned char *src, unsigned int _size, unsigned int _pts)
+void ScreenCapture::Buffer::write(unsigned char *src, unsigned int _size)
 {
-    std::unique_lock<std::mutex> lock(mtx);
-    cnd_read.wait(lock, [this]()
-                  { return size == 0 || end; });
-    if (end)
+    std::cout << "write " << count << '\n';
+    if (size + _size >= capacity) // записывать некуда
     {
         return;
     }
-    pts = _pts; // запоминаем номер текущего frame
-    std::cout << "Frame number " << pts << " has been written\n";
-    memcpy(data.get() + size, src, _size);
-    size += _size;
-    cnd_write.notify_one();
+    if (_size > 0)
+    {
+        memcpy(data.get() + size, src, _size);
+        ++count;
+        size += _size;
+    }
 }
 
-void ScreenCapture::Buffer::read(unsigned char *dst, unsigned int &_pts)
+unsigned int ScreenCapture::Buffer::read(unsigned char *dst)
 {
-    std::unique_lock<std::mutex> lock(mtx);
-    cnd_write.wait(lock, [this]()
-                   { return size > 0; });
-    _pts = pts;
-    memcpy(dst, data.get(), size);
-    size = 0;
-    cnd_read.notify_one();
+    if (size == 0) // читать нечего
+    {
+        return 0;
+    }
+    if (count == 128)
+    {
+        memcpy(dst, data.get(), size);
+        count = 0;
+        unsigned int result = size;
+        size = 0;
+        return result;
+    }
+    return 0;
 }
 
-void ScreenCapture::Buffer::stop()
+unsigned int ScreenCapture::Buffer::get_capacity()
 {
-    std::lock_guard<std::mutex> lock(mtx);
-    end = true;
+    return capacity;
 }

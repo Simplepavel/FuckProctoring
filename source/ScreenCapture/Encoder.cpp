@@ -87,18 +87,17 @@ void ScreenCapture::Encoder::start_encoding(Buffer *dst)
     pts = 0;
 }
 
-void ScreenCapture::Encoder::end_encoding()
-{
-    if (buffer != nullptr)
-    {
-        buffer->stop();
-        // buffer = nullptr;
-    }
-}
+// void ScreenCapture::Encoder::end_encoding()
+// {
+//     if (buffer != nullptr)
+//     {
+//         buffer->stop();
+//         // buffer = nullptr;
+//     }
+// }
 
 void ScreenCapture::Encoder::encode(unsigned char *input, int RowStride, bool flash)
 {
-    std::cout << "encode\n";
     if (flash)
     {
         frame = nullptr;
@@ -128,7 +127,7 @@ void ScreenCapture::Encoder::encode(unsigned char *input, int RowStride, bool fl
         {
             return;
         }
-        buffer->write(pkt->data, pkt->size, pkt->pts);
+        buffer->write(pkt->data, pkt->size);
     }
 }
 

@@ -8,6 +8,10 @@
 #include <iostream>
 #include <condition_variable>
 #include <mutex>
+#include <QObject>
+
+#ifndef CAPTURE
+#define CAPTURE
 
 typedef std::shared_ptr<SL::Screen_Capture::IScreenCaptureManager> grabber;
 
@@ -27,18 +31,16 @@ namespace ScreenCapture
     {
         unsigned int size;
         std::unique_ptr<unsigned char[]> data;
-        unsigned int pts;
-        std::mutex mtx;
-        bool end;
-        std::condition_variable cnd_read;
-        std::condition_variable cnd_write;
+        unsigned int capacity;
+        unsigned int count; // число frame'ов переменного размера
 
     public:
         Buffer();
         Buffer(unsigned int _size);
-        void write(unsigned char *src, unsigned int _size, unsigned int _pts);
-        void read(unsigned char *dst, unsigned int &);
-        void stop();
+        void write(unsigned char *src, unsigned int _size);
+        unsigned int read(unsigned char *dst);
+        unsigned int get_capacity();
+        // void stop();
     };
     class Encoder
     {
@@ -62,23 +64,23 @@ namespace ScreenCapture
         ~Encoder();
         void start_encoding(Buffer *buff);
         void encode(unsigned char *input, int RowStride, bool flash);
-        void end_encoding();
-        // SwsContext* get_sws_ctx();
-        // unsigned int get_HEIGTH();
-        // unsigned int get_WIDTH();
-        // AVFrame* get_frame();
     };
-    class ScreenCaptureApi
+    class ScreenCaptureApi : public QObject
     {
+        Q_OBJECT
+
         Encoder enc;
         grabber framegrabber;
         Buffer buff;
-        void onNewFrameCallBack(const SL::Screen_Capture::Image &img, const SL::Screen_Capture::Monitor &monitor);
+        void onNewFrameCallBack(const SL::Screen_Capture::Image &img, const SL::Screen_Capture::Monitor &monitor, unsigned char *output);
+    signals:
+        void frame_ready(unsigned int);
 
     public:
         ScreenCaptureApi();
-        void start_capturing();
+        void start_capturing(unsigned char *);
         Encoder &get_encoder();
         Buffer &get_buffer();
     };
 };
+#endif

@@ -11,11 +11,11 @@ find_package(Qt6 REQUIRED COMPONENTS Core Widgets Gui Multimedia MultimediaWidge
 # set(qt_lib_path C:/msys64/ucrt64/lib/Qt6Widgets) # -L
 # set(qt_lib "C:/msys64/ucrt64/lib/libQt6Core.dll.a;C:/msys64/ucrt64/lib/libQt6Widgets.dll.a;C:/msys64/ucrt64/lib/libQt6Gui.dll.a") # -l
 
-set(boost_include_path D:/Libs++/BOOST)
-set(scl_include_path D:/Libs++/SCREEN_CAPTURE_LITE/include)
+set(boost_include_path E:/Libs++/BOOST)
+set(scl_include_path E:/Libs++/SCREEN_CAPTURE_LITE/include)
 include_directories(${boost_include_path} ${scl_include_path}) # -I
-set(boost_lib_path "D:/Libs++/BOOST/stage/lib") # -L
-set(scl_lib_path "D:/Libs++/SCREEN_CAPTURE_LITE/build") 
+set(boost_lib_path "E:/Libs++/BOOST/stage/lib") # -L
+set(scl_lib_path "E:/Libs++/SCREEN_CAPTURE_LITE/build") 
 set(boost_lib wsock32 ws2_32 ${boost_lib_path}/libboost_timer-vc143-mt-gd-x32-1_91.lib ${boost_lib_path}/libboost_timer-vc143-mt-gd-x64-1_91.lib ${boost_lib_path}/libboost_timer-vc143-mt-x32-1_91.lib ${boost_lib_path}/libboost_timer-vc143-mt-x64-1_91.lib)
 set(scl_lib screen_capture_lite_shared)
 
@@ -44,6 +44,7 @@ set(source_interface
 )
 
 set(source_capture 
+    ScreenCapture/ScreenCapture.hpp
     ScreenCapture/Buffer.cpp
     ScreenCapture/Encoder.cpp 
     ScreenCapture/ScreenCaptureApi.cpp

@@ -1,7 +1,9 @@
 #include "FuckProctoring.hpp"
 
-FuckProctoringApp::FuckProctoringApp(int argc, char *argv[], unsigned short port) : app(argc, argv), window(port), network(port)
+FuckProctoringApp::FuckProctoringApp(int argc, char *argv[], unsigned short port) : app(argc, argv), window(port), network(port), capture()
 {
+    output = std::make_unique<unsigned char[]>(capture.get_buffer().get_capacity());
+    // output = std::make_unique<unsigned char[]>(1080 * 1920);
     connect();
 }
 
@@ -21,6 +23,8 @@ void FuckProctoringApp::connect()
     QObject::connect(&network, &NetworkApi::get_message, this, &FuckProctoringApp::get_message);
     QObject::connect(&network, &NetworkApi::start_stream, this, &FuckProctoringApp::start_stream);
     QObject::connect(&network, &NetworkApi::send_frame_chunk, this, &FuckProctoringApp::send_frame_chunk);
+
+    QObject::connect(&capture, &ScreenCaptureApi::frame_ready, this, &FuckProctoringApp::frame_ready);
 }
 
 // public slots
@@ -178,7 +182,13 @@ void FuckProctoringApp::send_frame_chunk()
     Encoder &enc = capture.get_encoder();
     Buffer &buff = capture.get_buffer();
     enc.start_encoding(&buff);
-    capture.start_capturing();
+    capture.start_capturing(output.get());
+}
+
+void FuckProctoringApp::frame_ready(unsigned int outsize)
+{
+
+    std::cout << "Has read: " << outsize << '\n';
 }
 
 // void FuckProctoringApp::client_get_video(const QByteArray &_video)
