@@ -3,7 +3,6 @@
 FuckProctoringApp::FuckProctoringApp(int argc, char *argv[], unsigned short port) : app(argc, argv), window(port), network(port), capture()
 {
     output = std::make_unique<unsigned char[]>(capture.get_buffer().get_capacity());
-    // output = std::make_unique<unsigned char[]>(1080 * 1920);
     connect();
 }
 
@@ -187,8 +186,11 @@ void FuckProctoringApp::send_frame_chunk()
 
 void FuckProctoringApp::frame_ready(unsigned int outsize)
 {
-
-    std::cout << "Has read: " << outsize << '\n';
+    // std::atomic<bool> &read_flag = capture.get_atomic();
+    // read_flag.store(false);
+    // std::cout << "read data\n";
+    // std::this_thread::sleep_for(std::chrono::milliseconds(500)); // обработка!!
+    // read_flag.store(true);
 }
 
 // void FuckProctoringApp::client_get_video(const QByteArray &_video)

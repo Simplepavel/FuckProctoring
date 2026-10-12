@@ -1,6 +1,6 @@
 #include "ScreenCapture.hpp"
 
-ScreenCapture::ScreenCaptureApi::ScreenCaptureApi() : buff(1080 * 1920)
+ScreenCapture::ScreenCaptureApi::ScreenCaptureApi() : buff(1080 * 1920), read_flag(true)
 {
 }
 
@@ -18,11 +18,15 @@ void ScreenCapture::ScreenCaptureApi::onNewFrameCallBack(const SL::Screen_Captur
 {
     const unsigned char *source = reinterpret_cast<const unsigned char *>(img.Data); // просто поток байт
     enc.encode(const_cast<unsigned char *>(source), img.RowStrideInBytes, false);
-    unsigned int outsize = buff.read(output);
-    if (outsize > 0)
-    {
-        emit frame_ready(outsize);
-    }
+    
+    // if (read_flag.load())
+    // {
+    //     unsigned int outsize = buff.read(output);
+    //     if (outsize > 0)
+    //     {
+    //         emit frame_ready(outsize);
+    //     }
+    // }
 }
 
 ScreenCapture::Encoder &ScreenCapture::ScreenCaptureApi::get_encoder()
@@ -32,4 +36,9 @@ ScreenCapture::Encoder &ScreenCapture::ScreenCaptureApi::get_encoder()
 ScreenCapture::Buffer &ScreenCapture::ScreenCaptureApi::get_buffer()
 {
     return buff;
+}
+
+std::atomic<bool> &ScreenCapture::ScreenCaptureApi::get_atomic()
+{
+    return read_flag;
 }

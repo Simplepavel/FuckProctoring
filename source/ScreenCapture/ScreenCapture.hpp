@@ -6,8 +6,8 @@
 #include <string>
 #include <fstream>
 #include <iostream>
-#include <condition_variable>
-#include <mutex>
+// #include <condition_variable>
+// #include <mutex>
 #include <QObject>
 
 #ifndef CAPTURE
@@ -72,6 +72,9 @@ namespace ScreenCapture
         Encoder enc;
         grabber framegrabber;
         Buffer buff;
+        
+
+
         void onNewFrameCallBack(const SL::Screen_Capture::Image &img, const SL::Screen_Capture::Monitor &monitor, unsigned char *output);
     signals:
         void frame_ready(unsigned int);
