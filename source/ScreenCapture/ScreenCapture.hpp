@@ -8,9 +8,11 @@
 #include <iostream>
 #include <condition_variable>
 #include <mutex>
-#include <memory>
 #include <QObject>
 #include <queue>
+
+#include <memory>
+#include <atomic>
 
 #ifndef CAPTURE
 #define CAPTURE
@@ -28,41 +30,50 @@ extern "C"
 
 namespace ScreenCapture
 {
-
     class Buffer
     {
         unsigned int write_ptr;
-        unsigned int read_ptr;
+        std::atomic<unsigned int> read_ptr;
         std::unique_ptr<unsigned char[]> data;
         unsigned int capacity;
 
     public:
         Buffer();
         Buffer(unsigned int _size);
-        bool write(unsigned char *src, unsigned int _size);
-        unsigned int read(unsigned char *dst, unsigned int _size);
-        unsigned int get_size();
+        unsigned int write(unsigned char *src, unsigned int _size);
+        unsigned int read(unsigned char *dst, unsigned int offset, unsigned int _size);
+        unsigned int get_write();
         unsigned int get_capacity();
     };
-
     struct Packet
     {
         Buffer *buffer;
-        unsigned int start;
-        unsigned int size;
+        unsigned int offset; // начало участка чтения
+        unsigned int size;   // длина участнка
     };
-
+    template <typename T>
     class Queue
     {
         std::mutex mtx;
         std::condition_variable cond;
-        std::queue<Packet> bounds;
+        std::queue<T> data;
 
     public:
-        void push(const Packet &value);
-        void pop_or_wait(Packet &value);
+        void push(const T &value)
+        {
+            std::lock_guard<std::mutex> lock(mtx);
+            data.push(value);
+            cond.notify_one();
+        }
+        void pop_or_wait(T &value)
+        {
+            std::unique_lock<std::mutex> lock(mtx);
+            cond.wait(lock, [this]()
+                      { return !data.empty(); });
+            value = data.front();
+            data.pop();
+        }
     };
-
     class Encoder
     {
     public:
@@ -81,7 +92,7 @@ namespace ScreenCapture
 
         // Общий буфер и очередь готовых кадров
         Buffer buffer;
-        Queue frame_queue;
+        Queue<Packet> frame_queue;
         Encoder();
         ~Encoder();
         void encode();
