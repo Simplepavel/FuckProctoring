@@ -1,6 +1,6 @@
 #include "ScreenCapture.hpp"
 
-ScreenCapture::Encoder::Encoder() : buffer(nullptr)
+ScreenCapture::Encoder::Encoder() : buffer(1920 * 1080)
 {
     pts = 0;
     codec = avcodec_find_encoder(AV_CODEC_ID_H264);
@@ -81,11 +81,11 @@ ScreenCapture::Encoder::Encoder() : buffer(nullptr)
     }
 }
 
-void ScreenCapture::Encoder::start_encoding(Buffer *dst)
-{
-    buffer = dst;
-    pts = 0;
-}
+// void ScreenCapture::Encoder::start_encoding(Buffer *dst)
+// {
+//     buffer = dst;
+//     pts = 0;
+// }
 
 // void ScreenCapture::Encoder::end_encoding()
 // {
@@ -96,20 +96,9 @@ void ScreenCapture::Encoder::start_encoding(Buffer *dst)
 //     }
 // }
 
-void ScreenCapture::Encoder::encode(unsigned char *input, int RowStride, bool flash)
+void ScreenCapture::Encoder::encode()
 {
-    if (flash)
-    {
-        frame = nullptr;
-    }
-    else
-    {
-        int srclinesize[] = {RowStride};
-        int ret = sws_scale(sws_ctx, (const std::uint8_t *const *)&input, srclinesize, 0, HEIGHT, frame->data, frame->linesize);
-        frame->pts = pts;
-        ++pts;
-    }
-    ret = avcodec_send_frame(c, frame);
+    int ret = avcodec_send_frame(c, frame);
     if (ret < 0)
     {
         std::cout << "Error sending frame to codec\n";
@@ -127,7 +116,12 @@ void ScreenCapture::Encoder::encode(unsigned char *input, int RowStride, bool fl
         {
             return;
         }
-        buffer->write(pkt->data, pkt->size);
+        Packet new_packet;
+        new_packet.buffer = &buffer;
+        // // new_packet.start = buffer.get_size();
+        // new_packet.size = pkt->size;
+        // buffer.write(pkt->data, pkt->size);
+        // frame_queue.push(new_packet);
     }
 }
 

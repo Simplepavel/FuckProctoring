@@ -6,9 +6,11 @@
 #include <string>
 #include <fstream>
 #include <iostream>
-// #include <condition_variable>
-// #include <mutex>
+#include <condition_variable>
+#include <mutex>
+#include <memory>
 #include <QObject>
+#include <queue>
 
 #ifndef CAPTURE
 #define CAPTURE
@@ -29,21 +31,41 @@ namespace ScreenCapture
 
     class Buffer
     {
-        unsigned int size;
+        unsigned int write_ptr;
+        unsigned int read_ptr;
         std::unique_ptr<unsigned char[]> data;
         unsigned int capacity;
-        unsigned int count; // число frame'ов переменного размера
 
     public:
         Buffer();
         Buffer(unsigned int _size);
-        void write(unsigned char *src, unsigned int _size);
-        unsigned int read(unsigned char *dst);
+        bool write(unsigned char *src, unsigned int _size);
+        unsigned int read(unsigned char *dst, unsigned int _size);
+        unsigned int get_size();
         unsigned int get_capacity();
-        // void stop();
     };
+
+    struct Packet
+    {
+        Buffer *buffer;
+        unsigned int start;
+        unsigned int size;
+    };
+
+    class Queue
+    {
+        std::mutex mtx;
+        std::condition_variable cond;
+        std::queue<Packet> bounds;
+
+    public:
+        void push(const Packet &value);
+        void pop_or_wait(Packet &value);
+    };
+
     class Encoder
     {
+    public:
         unsigned int HEIGHT = 1080;
         unsigned int WIDTH = 1920;
         int ret;
@@ -55,15 +77,15 @@ namespace ScreenCapture
 
         // Преобразование colorspace
         SwsContext *sws_ctx;
-
-        Buffer *buffer;
         unsigned int pts;
 
-    public:
+        // Общий буфер и очередь готовых кадров
+        Buffer buffer;
+        Queue frame_queue;
         Encoder();
         ~Encoder();
-        void start_encoding(Buffer *buff);
-        void encode(unsigned char *input, int RowStride, bool flash);
+        void encode();
+        // void encode(unsigned char *input, unsigned char *output, int RowStride, bool flash);
     };
     class ScreenCaptureApi : public QObject
     {
@@ -71,17 +93,14 @@ namespace ScreenCapture
 
         Encoder enc;
         grabber framegrabber;
-        Buffer buff;
-        
 
-
-        void onNewFrameCallBack(const SL::Screen_Capture::Image &img, const SL::Screen_Capture::Monitor &monitor, unsigned char *output);
+        void onNewFrameCallBack(const SL::Screen_Capture::Image &img, const SL::Screen_Capture::Monitor &monitor);
     signals:
         void frame_ready(unsigned int);
 
     public:
         ScreenCaptureApi();
-        void start_capturing(unsigned char *);
+        void start_capturing();
         Encoder &get_encoder();
         Buffer &get_buffer();
     };

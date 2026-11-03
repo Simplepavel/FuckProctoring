@@ -1,48 +1,68 @@
 #include "ScreenCapture.hpp"
 
-ScreenCapture::Buffer::Buffer() : size(0), capacity(1024), count(0)
+ScreenCapture::Buffer::Buffer() : write_ptr(0), read_ptr(0), capacity(1024)
 {
-    data = std::make_unique<unsigned char[]>(capacity);
+    data = std::make_unique<unsigned char[]>(capacity + 1);
+    memset(data.get(), 0, capacity + 1);
 }
 
-ScreenCapture::Buffer::Buffer(unsigned int _size) : size(0), capacity(_size), count(0)
+ScreenCapture::Buffer::Buffer(unsigned int _cap) : write_ptr(0), read_ptr(0), capacity(_cap)
 {
-    data = std::make_unique<unsigned char[]>(capacity);
+    data = std::make_unique<unsigned char[]>(capacity + 1);
+    memset(data.get(), 0, capacity + 1);
 }
 
-void ScreenCapture::Buffer::write(unsigned char *src, unsigned int _size)
+bool ScreenCapture::Buffer::write(unsigned char *src, unsigned int _size) // записали или нет результат
 {
-    std::cout << "write " << count << '\n';
-    if (size + _size >= capacity) // записывать некуда
+    if (write_ptr + _size >= capacity) // записывать некуда
     {
-        return;
+        unsigned int num = capacity - write_ptr;
+        memcpy(data.get() + write_ptr, src, num);
+        _size -= num;
+        write_ptr = 0;
+        if (write_ptr + _size < read_ptr)
+        {
+            memcpy(data.get() + write_ptr, src + num, _size);
+            write_ptr += _size;
+            if (num > 0)
+                data[capacity] = 1;
+            return true;
+        }
+        else
+        {
+            return false;
+        }
     }
-    if (_size > 0)
-    {
-        memcpy(data.get() + size, src, _size);
-        ++count;
-        size += _size;
-    }
+    memcpy(data.get() + write_ptr, src, _size);
+    write_ptr += _size;
+    return true;
 }
 
-unsigned int ScreenCapture::Buffer::read(unsigned char *dst)
+unsigned int ScreenCapture::Buffer::read(unsigned char *dst, unsigned int _size)
 {
-    if (size == 0) // читать нечего
+    if (read_ptr + _size >= capacity)
     {
-        return 0;
+        unsigned int num = capacity - read_ptr;
+        memcpy(dst, data.get() + read_ptr, num);
+        _size -= num;
+        read_ptr = 0;
+        memcpy(dst + num, data.get() + read_ptr, _size);
+        data[capacity] = 0;
     }
-    if (count == 128)
+    else
     {
-        memcpy(dst, data.get(), size);
-        count = 0;
-        unsigned int result = size;
-        size = 0;
-        return result;
+        memcpy(dst, data.get() + read_ptr, _size);
+        read_ptr += _size;
     }
-    return 0;
+    return _size;
 }
 
-unsigned int ScreenCapture::Buffer::get_capacity()
-{
-    return capacity;
-}
+// unsigned int ScreenCapture::Buffer::get_size()
+// {
+//     return size;
+// }
+
+// unsigned int ScreenCapture::Buffer::get_capacity()
+// {
+//     return capacity;
+// }

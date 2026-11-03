@@ -20,9 +20,10 @@ void FuckProctoringApp::connect()
     QObject::connect(&network, &NetworkApi::show_chat, this, &FuckProctoringApp::show_chat);                   //+
     QObject::connect(&network, &NetworkApi::show_menu, this, &FuckProctoringApp::show_menu);                   //+
     QObject::connect(&network, &NetworkApi::get_message, this, &FuckProctoringApp::get_message);
+
+    // начало отправики видео
     QObject::connect(&network, &NetworkApi::start_stream, this, &FuckProctoringApp::start_stream);
     QObject::connect(&network, &NetworkApi::send_frame_chunk, this, &FuckProctoringApp::send_frame_chunk);
-
     QObject::connect(&capture, &ScreenCaptureApi::frame_ready, this, &FuckProctoringApp::frame_ready);
 }
 
@@ -178,10 +179,9 @@ void FuckProctoringApp::start_stream()
 
 void FuckProctoringApp::send_frame_chunk()
 {
-    Encoder &enc = capture.get_encoder();
-    Buffer &buff = capture.get_buffer();
-    enc.start_encoding(&buff);
-    capture.start_capturing(output.get());
+    // Encoder &enc = capture.get_encoder();
+    // Buffer &buff = capture.get_buffer();
+    capture.start_capturing();
 }
 
 void FuckProctoringApp::frame_ready(unsigned int outsize)
