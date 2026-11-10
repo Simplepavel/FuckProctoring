@@ -2,7 +2,7 @@
 
 FuckProctoringApp::FuckProctoringApp(int argc, char *argv[], unsigned short port) : app(argc, argv), window(port), network(port), capture()
 {
-    output = std::make_unique<unsigned char[]>(capture.get_buffer().get_capacity());
+    output = std::make_unique<unsigned char[]>(1920 * 1080);
     connect();
 }
 
@@ -11,8 +11,9 @@ void FuckProctoringApp::connect()
     QObject::connect(&window, &WindowApi::response_to_connect, this, &FuckProctoringApp::connect_to_server); //+
     QObject::connect(&window, &WindowApi::send_message, this, &FuckProctoringApp::send_message);             //+
     QObject::connect(&window, &WindowApi::close_message, this, &FuckProctoringApp::close_message);           // +
-    QObject::connect(&window, &WindowApi::send_stream, this, &FuckProctoringApp::send_stream);
-    QObject::connect(&window, &WindowApi::close, this, &FuckProctoringApp::on_shutdown); // +
+    QObject::connect(&window, &WindowApi::send_stream, this, &FuckProctoringApp::send_stream);               // +-
+    QObject::connect(&window, &WindowApi::stop_stream, this, &FuckProctoringApp::stop_stream);               //
+    QObject::connect(&window, &WindowApi::close, this, &FuckProctoringApp::on_shutdown);                     // +
 
     QObject::connect(&network, &NetworkApi::on_accept, this, &FuckProctoringApp::on_accept);                   //+
     QObject::connect(&network, &NetworkApi::on_success_connect, this, &FuckProctoringApp::on_success_connect); //+
@@ -24,7 +25,6 @@ void FuckProctoringApp::connect()
     // начало отправики видео
     QObject::connect(&network, &NetworkApi::start_stream, this, &FuckProctoringApp::start_stream);
     QObject::connect(&network, &NetworkApi::send_frame_chunk, this, &FuckProctoringApp::send_frame_chunk);
-    QObject::connect(&capture, &ScreenCaptureApi::frame_ready, this, &FuckProctoringApp::frame_ready);
 }
 
 // public slots
@@ -130,6 +130,20 @@ void FuckProctoringApp::send_stream() // была нажата кнопка от
     server.write(std::move(prepare_message), result.fullsize());
 }
 
+void FuckProctoringApp::stop_stream()
+{
+    capture.stop_capturing();
+    ServerChatWindow &server_chat_window = window.get_ServerChatWindow();
+    server_chat_window.replace_StreamButton();
+    /*
+     1.Остановить поток записи видео
+     2.Остановить читающе-отправляющий поток
+     3.Очистить буфер
+     4.Очистить очередь
+     5.Заменить кнопку
+    */
+}
+
 void FuckProctoringApp::show_chat(Network::Source src)
 {
     switch (src)
@@ -177,21 +191,45 @@ void FuckProctoringApp::start_stream()
     client.on_client_responce(ans);
 }
 
-void FuckProctoringApp::send_frame_chunk()
+void FuckProctoringApp::send_frame_chunk() // сервер вызывает
 {
-    // Encoder &enc = capture.get_encoder();
-    // Buffer &buff = capture.get_buffer();
+
+    // Замена кнопок
+    ServerChatWindow &server_chat_window = window.get_ServerChatWindow();
+    server_chat_window.replace_StreamButton();
+    //
+
     capture.start_capturing();
+    auto handler = [this]()
+    {
+        bool pop_result;
+        Queue<Packet> &queue = capture.get_queue();
+        Buffer &buffer = capture.get_buffer();
+        while (true)
+        {
+
+            Packet new_packet;
+            pop_result = queue.pop_or_wait(new_packet);
+            if (pop_result)
+            {
+                buffer.read(output.get(), new_packet.offset, new_packet.size);
+                continue;
+            }
+            break;
+        }
+    };
+    read_frame_bytes = std::thread(handler);
+    read_frame_bytes.detach();
 }
 
-void FuckProctoringApp::frame_ready(unsigned int outsize)
-{
-    // std::atomic<bool> &read_flag = capture.get_atomic();
-    // read_flag.store(false);
-    // std::cout << "read data\n";
-    // std::this_thread::sleep_for(std::chrono::milliseconds(500)); // обработка!!
-    // read_flag.store(true);
-}
+// void FuckProctoringApp::frame_ready(unsigned int outsize)
+// {
+//     // std::atomic<bool> &read_flag = capture.get_atomic();
+//     // read_flag.store(false);
+//     // std::cout << "read data\n";
+//     // std::this_thread::sleep_for(std::chrono::milliseconds(500)); // обработка!!
+//     // read_flag.store(true);
+// }
 
 // void FuckProctoringApp::client_get_video(const QByteArray &_video)
 // {

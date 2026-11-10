@@ -30,6 +30,8 @@ class FuckProctoringApp : public QObject
     NetworkApi network;
     ScreenCaptureApi capture;
 
+    // поток для чтения записанного экрана и отправки данных
+    std::thread read_frame_bytes;
     std::unique_ptr<unsigned char[]> output;
     void connect();
 
@@ -37,6 +39,7 @@ public slots:
     void connect_to_server();
     void send_message(Window::Source src);
     void send_stream();
+    void stop_stream();
     void close_message(Window::Source src);
     void on_accept();
     void on_success_connect();
@@ -46,7 +49,6 @@ public slots:
     void get_message(Network::Source, const QString &);
     void start_stream();
     void send_frame_chunk();
-    void frame_ready(unsigned int);
 
 public:
     FuckProctoringApp(int argc, char *argv[], unsigned short port);

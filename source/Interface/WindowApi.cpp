@@ -28,6 +28,9 @@ void Window::WindowApi::connect()
 
     QObject::connect(&server_chat_window.get_chat_SendStreamButton(), &QPushButton::clicked, this, [this]()
                      { emit send_stream(); });
+
+    QObject::connect(&server_chat_window.get_chat_StopStreamButton(), &QPushButton::clicked, this, [this]()
+                     { emit stop_stream(); });
 }
 
 Window::MenuWindow &Window::WindowApi::get_MenuWindow()

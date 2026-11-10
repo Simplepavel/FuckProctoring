@@ -54,7 +54,6 @@ namespace Window
     };
     class ChatWindow : public QWidget
     {
-
         Q_OBJECT
     protected:
         QWidget *chat_Widget;
@@ -80,11 +79,15 @@ namespace Window
     {
         Q_OBJECT
         QPushButton *chat_SendStreamButton;
+        QPushButton *chat_StopStreamButton;
+        QPushButton *chat_CurrentButton;
 
     public:
         ServerChatWindow(QWidget *parent = nullptr);
         void draw_chat();
+        void replace_StreamButton();
         QPushButton &get_chat_SendStreamButton();
+        QPushButton &get_chat_StopStreamButton();
     };
     class ClientChatWindow : public ChatWindow
     {
@@ -110,6 +113,7 @@ namespace Window
         void response_to_connect(); // нажата кнонка "Connect" главного меню
         void send_message(Source);
         void send_stream();
+        void stop_stream();
         void close_message(Source);
         void close();
 

@@ -44,6 +44,7 @@ namespace ScreenCapture
         unsigned int read(unsigned char *dst, unsigned int offset, unsigned int _size);
         unsigned int get_write();
         unsigned int get_capacity();
+        void reset();
     };
     struct Packet
     {
@@ -58,20 +59,36 @@ namespace ScreenCapture
         std::condition_variable cond;
         std::queue<T> data;
 
+        bool flag;
+
     public:
+        Queue() : flag(false)
+        {
+        }
         void push(const T &value)
         {
             std::lock_guard<std::mutex> lock(mtx);
             data.push(value);
             cond.notify_one();
         }
-        void pop_or_wait(T &value)
+        bool pop_or_wait(T &value)
         {
             std::unique_lock<std::mutex> lock(mtx);
             cond.wait(lock, [this]()
-                      { return !data.empty(); });
-            value = data.front();
-            data.pop();
+                      { return !data.empty() || flag; });
+            if (!flag)
+            {
+                value = data.front();
+                data.pop();
+                return true;
+            }
+            return false;
+        }
+        void reset_flag(bool flg)
+        {
+            std::lock_guard<std::mutex> _lock(mtx);
+            flag = flg;
+            cond.notify_one();
         }
     };
     class Encoder
@@ -88,31 +105,36 @@ namespace ScreenCapture
 
         // Преобразование colorspace
         SwsContext *sws_ctx;
-        unsigned int pts;
 
         // Общий буфер и очередь готовых кадров
-        Buffer buffer;
-        Queue<Packet> frame_queue;
-        Encoder();
+        Buffer &buffer;
+        Queue<Packet> &queue;
+        unsigned int pts;
+        Encoder(Buffer &, Queue<Packet> &);
+        void init();
+        void finit();
         ~Encoder();
         void encode();
-        // void encode(unsigned char *input, unsigned char *output, int RowStride, bool flash);
+        void flush();
     };
     class ScreenCaptureApi : public QObject
     {
         Q_OBJECT
 
+        Buffer buffer;
+        Queue<Packet> queue;
+
         Encoder enc;
         grabber framegrabber;
 
         void onNewFrameCallBack(const SL::Screen_Capture::Image &img, const SL::Screen_Capture::Monitor &monitor);
-    signals:
-        void frame_ready(unsigned int);
 
     public:
         ScreenCaptureApi();
         void start_capturing();
+        void stop_capturing();
         Encoder &get_encoder();
+        Queue<Packet> &get_queue();
         Buffer &get_buffer();
     };
 };
