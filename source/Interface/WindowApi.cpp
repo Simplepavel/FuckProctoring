@@ -87,6 +87,7 @@ void Window::WindowApi::show_chat(Window::Source src)
         break;
     }
 }
+
 void Window::WindowApi::closeEvent(QCloseEvent *event)
 {
     emit close();

@@ -1,6 +1,6 @@
 #include "FuckProctoring.hpp"
 
-FuckProctoringApp::FuckProctoringApp(int argc, char *argv[], unsigned short port) : app(argc, argv), window(port), network(port), capture()
+FuckProctoringApp::FuckProctoringApp(int argc, char *argv[], unsigned short port) : role(Role::None), app(argc, argv), window(port), network(port), capture()
 {
     output = std::make_unique<unsigned char[]>(1920 * 1080);
     connect();
@@ -13,7 +13,7 @@ void FuckProctoringApp::connect()
     QObject::connect(&window, &WindowApi::close_message, this, &FuckProctoringApp::close_message);           // +
     QObject::connect(&window, &WindowApi::send_stream, this, &FuckProctoringApp::send_stream);               // +-
     QObject::connect(&window, &WindowApi::stop_stream, this, &FuckProctoringApp::stop_stream);               //
-    QObject::connect(&window, &WindowApi::close, this, &FuckProctoringApp::on_shutdown);                     // +
+    QObject::connect(&window, &WindowApi::close, this, &FuckProctoringApp::on_cross_bttn);                   // ????                    // +
 
     QObject::connect(&network, &NetworkApi::on_accept, this, &FuckProctoringApp::on_accept);                   //+
     QObject::connect(&network, &NetworkApi::on_success_connect, this, &FuckProctoringApp::on_success_connect); //+
@@ -76,6 +76,9 @@ void FuckProctoringApp::close_message(Window::Source src) // мы инициро
     switch (src)
     {
     case (Window::Source::Server):
+        ServerChatWindow &server_chat_window = window.get_ServerChatWindow();
+        server_chat_window.replace_StreamButton();
+        capture.stop_capturing();
         server.write(nullptr, 0);
         break;
     case (Window::Source::Client):
@@ -84,6 +87,7 @@ void FuckProctoringApp::close_message(Window::Source src) // мы инициро
     default:
         break;
     }
+    role = Role::None;
     server.accept();
     window.show_menu();
 }
@@ -99,6 +103,7 @@ void FuckProctoringApp::on_accept() // Серверная сторона при�
         server_chat_window.get_chat_PlainText().clear();
         server_chat_window.get_chat_LineEdit().clear();
         window.show_chat(Window::Source::Server);
+        role = Role::Server;
     }
 }
 
@@ -108,6 +113,7 @@ void FuckProctoringApp::on_success_connect() // Клиентская сторо�
     ClientChatWindow &client_chat_window = window.get_ClientChatWindow();
     client_chat_window.get_chat_PlainText().clear();
     client_chat_window.get_chat_LineEdit().clear();
+    role = Role::Client;
     server.server_cancel(); // Отмена слушающего интерфейса
 }
 
@@ -115,6 +121,7 @@ void FuckProctoringApp::on_shutdown() // другая сторона иници�
 {
     FuckProctoringServer &server = network.get_Server();
     window.show_menu();
+    role = Role::None;
     server.accept();
 }
 
@@ -220,6 +227,25 @@ void FuckProctoringApp::send_frame_chunk() // сервер вызывает
     };
     read_frame_bytes = std::thread(handler);
     read_frame_bytes.detach();
+}
+
+void FuckProctoringApp::on_cross_bttn()
+{
+    // Аккуратное завершение стримингового потока
+    FuckProctoringServer &server = network.get_Server();
+    FuckProctoringClient &client = network.get_Client();
+    switch (role)
+    {
+    case (Role::Server):
+        capture.stop_capturing();
+        server.write(nullptr, 0);
+        break;
+    case (Role::Client):
+        client.write(nullptr, 0);
+        break;
+    default:
+        break;
+    }
 }
 
 // void FuckProctoringApp::frame_ready(unsigned int outsize)

@@ -18,9 +18,18 @@ using namespace Window;
 using namespace Network;
 using namespace ScreenCapture;
 
+enum Role : unsigned char
+{
+    None,
+    Server,
+    Client,
+};
+
 class FuckProctoringApp : public QObject
 {
     Q_OBJECT
+
+    Role role;
 
     QApplication app;
     QByteArray video;
@@ -49,6 +58,7 @@ public slots:
     void get_message(Network::Source, const QString &);
     void start_stream();
     void send_frame_chunk();
+    void on_cross_bttn(); // закрыл через крестик
 
 public:
     FuckProctoringApp(int argc, char *argv[], unsigned short port);
