@@ -1,10 +1,15 @@
 #include "ScreenCapture.hpp"
 
-ScreenCapture::ScreenCaptureApi::ScreenCaptureApi() : buffer(1920 * 1080), enc(buffer, queue)
+ScreenCapture::ScreenCaptureApi::ScreenCaptureApi() : is_capting(false), buffer(1920 * 1080), enc(buffer, queue)
 {
 }
 void ScreenCapture::ScreenCaptureApi::start_capturing()
 {
+    if (is_capting) // уже записываем
+    {
+        return;
+    }
+    is_capting = true;
     queue.reset_flag(false);
     framegrabber = SL::Screen_Capture::CreateCaptureConfiguration([]()
                                                                   { return SL::Screen_Capture::GetMonitors(); })
@@ -15,11 +20,14 @@ void ScreenCapture::ScreenCaptureApi::start_capturing()
 }
 void ScreenCapture::ScreenCaptureApi::stop_capturing()
 {
-    // framegrabber->pause();  // остановка пищущего потока
-    framegrabber = nullptr;
-    queue.reset_flag(true); // остановка читающего потока
-    buffer.reset();
-    enc.flush();
+    if (is_capting)
+    {
+        framegrabber = nullptr;
+        queue.reset_flag(true); // остановка читающего потока
+        buffer.reset();
+        enc.flush();
+        is_capting = false;
+    }
 }
 void ScreenCapture::ScreenCaptureApi::onNewFrameCallBack(const SL::Screen_Capture::Image &img, const SL::Screen_Capture::Monitor &monitor)
 {
@@ -40,3 +48,4 @@ ScreenCapture::Buffer &ScreenCapture::ScreenCaptureApi::get_buffer()
 {
     return buffer;
 }
+bool ScreenCapture::ScreenCaptureApi::is_streaming() { return is_capting; }

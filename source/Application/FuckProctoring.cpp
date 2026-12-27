@@ -76,8 +76,11 @@ void FuckProctoringApp::close_message(Window::Source src) // мы инициро
     switch (src)
     {
     case (Window::Source::Server):
-        ServerChatWindow &server_chat_window = window.get_ServerChatWindow();
-        server_chat_window.replace_StreamButton();
+        if (capture.is_streaming())
+        {
+            ServerChatWindow &server_chat_window = window.get_ServerChatWindow();
+            server_chat_window.replace_StreamButton();
+        }
         capture.stop_capturing();
         server.write(nullptr, 0);
         break;
@@ -122,6 +125,13 @@ void FuckProctoringApp::on_shutdown() // другая сторона иници�
     FuckProctoringServer &server = network.get_Server();
     window.show_menu();
     role = Role::None;
+    // если сервер закрыл соединение, а ты клиент, который смотрит порно(который ничего не отправляет, то stop_capting делать не надо)
+    if (capture.is_streaming())
+    {
+        ServerChatWindow &server_chat_window = window.get_ServerChatWindow();
+        server_chat_window.replace_StreamButton();
+    }
+    capture.stop_capturing();
     server.accept();
 }
 
@@ -143,11 +153,11 @@ void FuckProctoringApp::stop_stream()
     ServerChatWindow &server_chat_window = window.get_ServerChatWindow();
     server_chat_window.replace_StreamButton();
     /*
-     1.Остановить поток записи видео
-     2.Остановить читающе-отправляющий поток
-     3.Очистить буфер
-     4.Очистить очередь
-     5.Заменить кнопку
+     1.Остановить поток записи видео+
+     2.Остановить читающе-отправляющий поток+
+     3.Очистить буфер+
+     4.Очистить очередь+
+     5.Заменить кнопку+
     */
 }
 
@@ -205,7 +215,6 @@ void FuckProctoringApp::send_frame_chunk() // сервер вызывает
     ServerChatWindow &server_chat_window = window.get_ServerChatWindow();
     server_chat_window.replace_StreamButton();
     //
-
     capture.start_capturing();
     auto handler = [this]()
     {
@@ -237,6 +246,11 @@ void FuckProctoringApp::on_cross_bttn()
     switch (role)
     {
     case (Role::Server):
+        if (capture.is_streaming())
+        {
+            ServerChatWindow &server_chat_window = window.get_ServerChatWindow();
+            server_chat_window.replace_StreamButton();
+        }
         capture.stop_capturing();
         server.write(nullptr, 0);
         break;

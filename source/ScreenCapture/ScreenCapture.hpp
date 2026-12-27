@@ -121,6 +121,8 @@ namespace ScreenCapture
     {
         Q_OBJECT
 
+        bool is_capting;
+
         Buffer buffer;
         Queue<Packet> queue;
 
@@ -136,6 +138,7 @@ namespace ScreenCapture
         Encoder &get_encoder();
         Queue<Packet> &get_queue();
         Buffer &get_buffer();
+        bool is_streaming();
     };
 };
 #endif

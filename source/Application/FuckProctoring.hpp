@@ -30,7 +30,6 @@ class FuckProctoringApp : public QObject
     Q_OBJECT
 
     Role role;
-
     QApplication app;
     QByteArray video;
     QBuffer qbuffer;
