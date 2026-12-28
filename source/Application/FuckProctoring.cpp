@@ -125,7 +125,6 @@ void FuckProctoringApp::on_shutdown() // другая сторона иници�
     FuckProctoringServer &server = network.get_Server();
     window.show_menu();
     role = Role::None;
-    // если сервер закрыл соединение, а ты клиент, который смотрит порно(который ничего не отправляет, то stop_capting делать не надо)
     if (capture.is_streaming())
     {
         ServerChatWindow &server_chat_window = window.get_ServerChatWindow();
@@ -223,7 +222,6 @@ void FuckProctoringApp::send_frame_chunk() // сервер вызывает
         Buffer &buffer = capture.get_buffer();
         while (true)
         {
-
             Packet new_packet;
             pop_result = queue.pop_or_wait(new_packet);
             if (pop_result)
